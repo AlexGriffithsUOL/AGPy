@@ -1,0 +1,134 @@
+from typing import Any
+
+class ASTNode: 
+    pass
+
+class NumberNode(ASTNode):
+    def __init__(self, value): 
+        self.value = int(value)
+    
+    def __repr__(self): 
+        return f"Number({self.value})"
+
+class VariableNode(ASTNode):
+    def __init__(self, name): 
+        self.name = name
+        
+    def __repr__(self): 
+        return f"Variable('{self.name}')"
+
+class BinaryOperationNode(ASTNode):
+    def __init__(self, left, op, right):
+        self.left = left
+        self.op = op
+        self.right = right
+        
+    def __repr__(self): 
+        return f"BinOp({self.left}, '{self.op}', {self.right})"
+
+class AssignmentNode(ASTNode):
+    def __init__(self, name, expr):
+        self.name = name
+        self.expr = expr
+        
+    def __repr__(self): 
+        return f"Assignment('{self.name}', {self.expr})"
+
+class StringNode(ASTNode):
+    value: str
+    
+    def __init__(self, value):
+        self.value = str(value)
+        
+    def __repr__(self):
+        return f'String({self.value})'
+
+class Parameter(ASTNode):
+    def __init__(self, type_name, name):
+        self.type_name = type_name
+        self.name = name
+        
+    def __repr__(self):
+        return f'Parameter({self.name})'
+
+class Block(ASTNode):
+    def __init__(self, statements):
+        self.statements = statements
+        
+    def __repr__(self):
+        return f'Block()'
+
+class ReturnStatement(ASTNode):
+    def __init__(self, value):
+        self.value = value
+        
+    def __repr__(self):
+        return f'Return({self.value})'
+    
+class FunctionDeclarationNode(ASTNode):
+    name: str
+    parameters: list[Parameter]
+    body: Block
+    
+    def __init__(self, name, parameters, body):
+        self.name = name
+        self.parameters = parameters
+        self.body = body            
+        
+class FunctionCallNode(ASTNode):
+    name: str
+    parameters: list[ASTNode]
+    
+    def __init__(self, callee_expr, parameters: list[ASTNode]):
+        self.callee_expr = callee_expr
+        self.parameters = parameters
+
+class ReturnNode(ASTNode):
+    def __init__(self, expression):
+        self.expression = expression
+        
+class IfNode(ASTNode):
+    def __init__(self, condition, then_branch, else_branch=None):
+        self.condition = condition
+        self.then_branch = then_branch
+        self.else_branch = else_branch
+    
+    def __repr__(self):
+        return f'If({self.condition})'
+        
+class ForNode(ASTNode):
+    def __init__(self, body, iterable, target):
+        self.body = body
+        self.iterable = iterable
+        self.target = target
+        
+class ListNode:
+    def __init__(self, elements):
+        self.elements = elements
+        
+class IndexListNode:
+    def __init__(self, list_node, index):
+        self.list_node = list_node
+        self.index = index
+        
+class CastNode(ASTNode):
+    def __init__(self, expr, target_type):
+        self.expr = expr
+        self.target_type = target_type
+        
+class ClassDeclarationNode(ASTNode):
+    def __init__(self, name, fields, methods):
+        self.name = name
+        self.fields = fields
+        self.methods = methods
+        
+class PropertyAccessNode(ASTNode):
+    def __init__(self, object_expr, property_name):
+        self.object_expr = object_expr
+        self.property_name = property_name
+        
+class PropertyAssignNode(ASTNode):
+    def __init__(self, object_expr, property_name, value_expr):
+        self.object_expr = object_expr
+        self.property_name = property_name
+        self.value_expr = value_expr

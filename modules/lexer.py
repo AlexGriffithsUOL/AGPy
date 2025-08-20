@@ -1,4 +1,6 @@
-from modules.token import TokenType, Token
+from modules.token import TokenType, Token, KeywordMap
+from modules.exceptions import UnknownTokenException, UnfinishedStringLiteral
+import os
 
 class Lexer:
     cursor: int = 0
@@ -10,36 +12,46 @@ class Lexer:
         self.content = content
     
     @property
+    def size(self):
+        return len(self.content)
+    
+    @property
     def current_value(self):
         return self.content[self.cursor]
     
     @property
     def is_at_end(self):
-        return self.cursor >= (len(self.content))
+        return self.cursor >= (self.size)
+    
+    @property
+    def is_exceeding_end(self):
+        return self.cursor >= (self.size + 1)
+    
+    @property
+    def prev_val(self):
+        return self.content[self.cursor - 1]
     
     @property
     def next_val(self):
         return self.content[self.cursor + 1]
     
     def advance(self):
-        if self.content[self.cursor] == '\n':
-            self.line += 1
-            self.column = 1
-        else:
-            self.column += 1
+        if not self.is_at_end:
+            if self.content[self.cursor] == '\n':
+                self.line += 1
+                self.column = 1
+            else:
+                self.column += 1
         self.cursor += 1
         
+    def check_against_keywords(self, value:str):
+        if value in KeywordMap:
+            return self.make_token(KeywordMap[value], value=value)
+        return None
+        
     def skip_whitespace(self):
-        while (self.cursor < len(self.content) and self.current_value == ' '):
+        while (self.cursor < len(self.content) and (self.current_value == ' ' or self.current_value == '\n')):
             self.advance()
-    
-    def lex(self, source: str):
-        self.content = source
-        while (self.current_value != '#'):
-            if self.current_value != '\n':
-                print(f'[{self.current_value}] ({self.column}, {self.line})')
-            self.advance()
-        print('EOF')
         
     def make_token(self, token_type: TokenType, value: str) -> Token:
         return Token(token_type, value, self.line, (self.column - len(value)))
@@ -54,6 +66,25 @@ class Lexer:
         else:
             return Token(TokenType.ASSIGN, '=', self.line, start_column)
         
+    def lex_greq(self) -> Token:
+        start_column = self.column
+        self.advance()
+        
+        if ((not self.is_at_end) and self.current_value == '='):
+            self.advance()
+            return Token(TokenType.GRE_EQ, '>=', self.line, start_column)
+        else:
+            return Token(TokenType.GREATER_THAN, '>', self.line, start_column)
+        
+    def lex_leeq(self) -> Token:
+        start_column = self.column
+        self.advance()
+        
+        if (not self.is_at_end and self.current_value == '='):
+            return Token(TokenType.LE_EQ, '<=', self.line, start_column)
+        else:
+            return Token(TokenType.LESS_THAN, '<', self.line, start_column)
+        
     def lex_number(self) -> Token:
         start_pos = self.cursor
         start_column = self.column
@@ -64,9 +95,16 @@ class Lexer:
     def lex_identifier(self) -> Token:
         start_cursor = self.cursor
         start_column = self.column
+        
         while (not self.is_at_end and (self.current_value.isalnum() or self.current_value == '_')):
             self.advance()
-        return Token(TokenType.IDENTIFIER, self.content[start_cursor:self.cursor], self.line, start_column)
+        lexeme = self.content[start_cursor:self.cursor]
+        
+        keyword = self.check_against_keywords(lexeme)
+        if keyword:
+            return keyword
+        
+        return Token(TokenType.IDENTIFIER, lexeme, self.line, start_column)
     
     def lex_string(self) -> Token:
         start_column = self.column
@@ -95,12 +133,15 @@ class Lexer:
             else:
                 holder += self.current_value
                 self.advance()
+        if self.is_exceeding_end:
+            raise UnfinishedStringLiteral(holder, self.line, start_column)
         return Token(TokenType.STRING_LITERAL, holder, self.line, start_column)
     
     def get_next_token(self):
         self.skip_whitespace()
         
         if (self.is_at_end):
+            self.advance()
             return self.make_token(TokenType.END_OF_FILE, '')
         
         # if self.current_value == 'f' or self.current_value == 't':
@@ -116,6 +157,9 @@ class Lexer:
             return self.lex_string()
         
         match (self.current_value):
+            case '.':
+                self.advance()
+                return self.make_token(TokenType.DOT, '.')
             case '+':
                 self.advance()
                 return self.make_token(TokenType.PLUS, '+')
@@ -130,20 +174,51 @@ class Lexer:
                 return self.make_token(TokenType.SLASH, '/')
             case '=':
                 return self.lex_assign_or_equals()
+            case '<':
+                return self.lex_leeq()
+            case '>':
+                return self.lex_greq()
             case ';':
                 self.advance()
                 return self.make_token(TokenType.SEMI_COLON, ';')
+            case '(':
+                self.advance()
+                return self.make_token(TokenType.LEFT_PARENTHESIS, '(')
+            case ')':
+                self.advance()
+                return self.make_token(TokenType.RIGHT_PARENTHESIS, ')')
+            case '[':
+                self.advance()
+                return self.make_token(TokenType.LEFT_BRACKET, '[')
+            case ']':
+                self.advance()
+                return self.make_token(TokenType.RIGHT_BRACKET, ']')
+            case ',':
+                self.advance()
+                return self.make_token(TokenType.COMMA, ',')
+            case '{':
+                self.advance()
+                return self.make_token(TokenType.LEFT_BRACE, '{')
+            case '}':
+                self.advance()
+                return self.make_token(TokenType.RIGHT_BRACE, '}')
             case _:
                 self.advance()
-                return self.make_token(TokenType.UNKNOWN, self.current_value)
+                raise UnknownTokenException(self.current_value, self.line, self.column)
 
     def produce_tokens(self):
         try:
             tokens = []
-            while (not self.is_at_end):
-                if self.cursor == 16:
-                    print()
+            while (not self.is_exceeding_end):
                 tokens.append(self.get_next_token())
+            
+            if os.getenv('DEBUG') == True:
+                for token in tokens:
+                    print(token)
             return tokens
         except Exception as err:
             print(err)
+            
+def tokenise(content):
+    lex = Lexer(content)
+    return lex.produce_tokens()
