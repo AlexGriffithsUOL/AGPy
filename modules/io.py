@@ -1,5 +1,5 @@
 import pathlib
-from modules.exceptions import NoFileProvidedException, TooManyFilesException, IncorrectFileTypeException, CannotOpenFileException
+from .exceptions import NoFileProvidedException, TooManyFilesException, IncorrectFileTypeException, CannotOpenFileException
 from traceback import format_exc
 
 GLOBAL_FILE_EXTENSION = '.ajg'

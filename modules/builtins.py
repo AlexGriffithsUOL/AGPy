@@ -1,3 +1,5 @@
+from .classes import InstanceObject, ClassObject
+
 class BuiltinFunction:
     def __init__(self, impl):
         self.impl = impl 
@@ -32,10 +34,32 @@ def cast_int_builtin(value):
 
 def cast_string_builtin(value):
     return str(value)
+
+def type_builtin(value):
+    if isinstance(value, int):
+        return "integer"
+    
+    elif isinstance(value, str):
+        return "string"
+    
+    elif isinstance(value, bool):
+        return "boolean"
+    
+    elif isinstance(value, list):
+        return "list"
+    
+    elif isinstance(value, InstanceObject):
+        return value.class_obj.name
+    
+    elif value is None:
+        return "null"
+    
+    else:
+        return "unknown"
     
 class BuiltInLoader:
     @classmethod
-    def get_builtins(cls):
+    def builtins(cls):
         return {
             'echo': BuiltinFunction(echo_builtin),
             'length': BuiltinFunction(length_builtin),
@@ -45,4 +69,12 @@ class BuiltInLoader:
             'range': BuiltinFunction(range_builtin_temp),
             'integer': BuiltinFunction(cast_int_builtin),
             'string': BuiltinFunction(cast_string_builtin),
+            'type': BuiltinFunction(type_builtin)
         }
+        
+    @classmethod
+    def install_builtins(cls, env):
+        builtins = cls.builtins()
+        for name, func in builtins.items():
+            env.set_function(name, func)
+        return env

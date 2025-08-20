@@ -62,3 +62,13 @@ class CannotOpenFileException(IOException):
         
     def __str__(self):
         return f'Cannot open file, due to error {self.traceback}'
+    
+class Signal(Exception): pass
+
+class ReturnSignal(Signal):
+    def __init__(self, value):
+        self.value = value
+        
+class BreakSignal(Signal): pass
+
+class ContinueSignal(Signal): pass

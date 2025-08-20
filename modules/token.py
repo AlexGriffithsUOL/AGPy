@@ -38,7 +38,22 @@ class TokenType(enum.Enum):
     THIS = enum.auto()
     # AND = enum.auto()
     # OR = enum.auto()
+    TRUE = enum.auto()
+    FALSE = enum.auto()
+    AND = enum.auto()
+    NOT = enum.auto()
+    OR = enum.auto()
+    INSTANCE_OF = enum.auto()
+    IS = enum.auto()
+    BREAK = enum.auto()
+    CONTINUE = enum.auto()
+    NULL = enum.auto()
+    PLUS_EQUAL = enum.auto()
+    MINUS_EQUAL = enum.auto()
+    STAR_EQUAL = enum.auto()
+    SLASH_EQUAL = enum.auto()
     
+
 KeywordMap = {
     'fn': TokenType.FUNCTION,
     'return': TokenType.RETURN,
@@ -48,6 +63,18 @@ KeywordMap = {
     'in': TokenType.IN,
     'while': TokenType.WHILE,
     'cls': TokenType.CLASS,
+    'true': TokenType.TRUE,
+    'false': TokenType.FALSE,
+    'and': TokenType.AND,
+    'or': TokenType.OR,
+    'not': TokenType.NOT,
+    '!': TokenType.NOT,
+    'while': TokenType.WHILE,
+    'iof': TokenType.INSTANCE_OF,
+    'is': TokenType.IS,
+    'break': TokenType.BREAK,
+    'continue': TokenType.CONTINUE,
+    'null': TokenType.NULL
     # 'this': TokenType.THIS
 }
 

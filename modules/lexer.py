@@ -1,5 +1,5 @@
-from modules.token import TokenType, Token, KeywordMap
-from modules.exceptions import UnknownTokenException, UnfinishedStringLiteral
+from .token import TokenType, Token, KeywordMap
+from .exceptions import UnknownTokenException, UnfinishedStringLiteral
 import os
 
 class Lexer:
@@ -101,6 +101,7 @@ class Lexer:
         lexeme = self.content[start_cursor:self.cursor]
         
         keyword = self.check_against_keywords(lexeme)
+        
         if keyword:
             return keyword
         
@@ -143,9 +144,6 @@ class Lexer:
         if (self.is_at_end):
             self.advance()
             return self.make_token(TokenType.END_OF_FILE, '')
-        
-        # if self.current_value == 'f' or self.current_value == 't':
-        #     return self.lex_boolean()
 
         if self.current_value.isalpha() or self.current_value == '_':
             return self.lex_identifier()
@@ -161,17 +159,53 @@ class Lexer:
                 self.advance()
                 return self.make_token(TokenType.DOT, '.')
             case '+':
+                if self.next_val == '=':
+                    self.advance()
+                    self.advance()
+                    self.make_token(TokenType.PLUS_EQUAL, '+=')
                 self.advance()
                 return self.make_token(TokenType.PLUS, '+')
             case '-':
+                if self.next_val == '=':
+                    self.advance()
+                    self.advance()
+                    self.make_token(TokenType.MINUS_EQUAL, '-=')
                 self.advance()
                 return self.make_token(TokenType.MINUS, '-')
             case '*':
+                if self.next_val == '=':
+                    self.advance()
+                    self.advance()
+                    self.make_token(TokenType.STAR_EQUAL, '*=')
                 self.advance()
                 return self.make_token(TokenType.STAR, '*')
             case '/':
-                self.advance()
-                return self.make_token(TokenType.SLASH, '/')
+                if self.next_val == '/':
+                    self.advance()
+                    self.advance()
+                    while not self.is_at_end and self.current_value != '\n':
+                        self.advance()
+                    return self.get_next_token()
+
+                elif self.next_val == '*':
+                    self.advance()
+                    self.advance()
+                    while not self.is_at_end:
+                        if self.current_value == '*' and self.next_val == '/':
+                            self.advance()
+                            self.advance()
+                            break
+                        self.advance()
+                    return self.get_next_token()
+                
+                elif self.next_val == '=':
+                    self.advance()
+                    self.advance()
+                    return self.make_token(TokenType.SLASH_EQUAL, '/=')
+
+                else:
+                    self.advance()
+                    return self.make_token(TokenType.SLASH, '/')
             case '=':
                 return self.lex_assign_or_equals()
             case '<':
@@ -202,6 +236,9 @@ class Lexer:
             case '}':
                 self.advance()
                 return self.make_token(TokenType.RIGHT_BRACE, '}')
+            case '!':
+                self.advance()
+                return self.make_token(TokenType.NOT, 'not')
             case _:
                 self.advance()
                 raise UnknownTokenException(self.current_value, self.line, self.column)
@@ -209,13 +246,12 @@ class Lexer:
     def produce_tokens(self):
         try:
             tokens = []
+            
             while (not self.is_exceeding_end):
                 tokens.append(self.get_next_token())
             
-            if os.getenv('DEBUG') == True:
-                for token in tokens:
-                    print(token)
             return tokens
+        
         except Exception as err:
             print(err)
             

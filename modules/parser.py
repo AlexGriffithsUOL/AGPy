@@ -1,8 +1,8 @@
-from modules.token import Token, TokenType, KeywordMap
+from .token import Token, TokenType, KeywordMap
 from typing import List
-from modules.exceptions import UnknownTokenException
+from .exceptions import UnknownTokenException
 
-from modules.ast import (
+from .ast import (
     AssignmentNode,
     BinaryOperationNode,
     VariableNode,
@@ -17,7 +17,13 @@ from modules.ast import (
     IndexListNode,
     ClassDeclarationNode,
     PropertyAccessNode,
-    PropertyAssignNode
+    PropertyAssignNode,
+    BooleanNode,
+    UnaryNode,
+    WhileNode,
+    BreakNode,
+    ContinueNode,
+    NullNode
 )
 
 class Parser:
@@ -67,12 +73,29 @@ class Parser:
             case (TokenType.FOR):
                 return self.parse_for()
             
+            case (TokenType.WHILE):
+                return self.parse_while()
+            
+            case (TokenType.BREAK):
+                self.consume(TokenType.BREAK)
+                return BreakNode()
+            
+            case (TokenType.CONTINUE):
+                self.consume(TokenType.CONTINUE)
+                return ContinueNode()
+            
             case (TokenType.IDENTIFIER):
-                if self.next.t_type == TokenType.ASSIGN:
+                if self.next.t_type in {
+                    TokenType.ASSIGN,
+                    TokenType.PLUS_EQUAL,
+                    TokenType.MINUS_EQUAL,
+                    TokenType.STAR_EQUAL,
+                    TokenType.SLASH_EQUAL
+                }:
                     name = self.consume(TokenType.IDENTIFIER).lexeme
-                    self.consume(TokenType.ASSIGN)
+                    op = self.consume().t_type
                     expr = self.expression()
-                    return AssignmentNode(name, expr)
+                    return AssignmentNode(name, expr, op)
                 
             case (TokenType.CLASS):
                 return self.parse_class_declaration()
@@ -83,11 +106,17 @@ class Parser:
             self.consume(TokenType.ASSIGN)
             value = self.expression()
             return PropertyAssignNode(expr.object_expr, expr.property_name, value)
-
-        if isinstance(expr, VariableNode) and self.current.t_type == TokenType.ASSIGN:
-            self.consume(TokenType.ASSIGN)
+        
+        if isinstance(expr, VariableNode) and self.current.t_type in {
+            TokenType.ASSIGN,
+            TokenType.PLUS_EQUAL,
+            TokenType.MINUS_EQUAL,
+            TokenType.STAR_EQUAL,
+            TokenType.SLASH_EQUAL
+        }:
+            op = self.consume().t_type
             value = self.expression()
-            return AssignmentNode(expr.name, value)
+            return AssignmentNode(expr.name, value, op)
 
         return expr
     
@@ -125,7 +154,6 @@ class Parser:
         self.consume(TokenType.RIGHT_BRACE)
         return ClassDeclarationNode(name, fields, methods)
 
-
     def parse_primary(self):
         node = self.factor()
 
@@ -135,7 +163,6 @@ class Parser:
             node = PropertyAccessNode(node, property_token.lexeme)
 
         return node
-
     
     def parse_if(self):
         self.consume(TokenType.IF)
@@ -174,21 +201,38 @@ class Parser:
         self.consume(TokenType.RIGHT_BRACE)
         
         return ForNode(body=body, iterable=iterable, target=target)
+    
+    def parse_while(self):
+        self.consume(TokenType.WHILE)
+        self.consume(TokenType.LEFT_PARENTHESIS)
+        condition = self.expression()
+        self.consume(TokenType.RIGHT_PARENTHESIS)
+        self.consume(TokenType.LEFT_BRACE)
+        body = []
+        
+        while self.current.t_type != TokenType.RIGHT_BRACE:
+            body.append(self.statement())
+        self.consume(TokenType.RIGHT_BRACE)
+        return WhileNode(condition, body)
 
     def expression(self):
         node = self.term()
         while self.current.t_type in (
-            TokenType.PLUS, 
-            TokenType.MINUS, 
-            TokenType.EQUAL, 
             TokenType.GRE_EQ, 
             TokenType.LE_EQ, 
             TokenType.LESS_THAN, 
             TokenType.GREATER_THAN,
-            TokenType.IN
+            TokenType.PLUS, 
+            TokenType.MINUS, 
+            TokenType.EQUAL, 
+            TokenType.IN,
+            TokenType.AND,
+            TokenType.OR,
+            TokenType.INSTANCE_OF,
+            TokenType.IS
             ):
             op = self.consume()
-            right = self.term()
+            right = self.expression()
             node = BinaryOperationNode(node, op, right)
         return node
 
@@ -288,6 +332,18 @@ class Parser:
         token_type, token_value = self.current.t_type, self.current.lexeme
 
         match (token_type):
+            case TokenType.NOT:
+                operation = self.current
+                self.consume(TokenType.NOT)
+                value = self.factor()
+                return UnaryNode(operation, value)
+            
+            case TokenType.MINUS:
+                operation = self.current
+                self.consume(TokenType.MINUS)
+                value = self.factor()
+                return UnaryNode(operation, value)
+            
             case TokenType.NUMBER_LITERAL:
                 self.consume()
                 return NumberNode(token_value)
@@ -309,6 +365,18 @@ class Parser:
 
             case TokenType.LEFT_BRACKET:
                 return self.parse_list()
+            
+            case (TokenType.TRUE):
+                self.consume(TokenType.TRUE)
+                return BooleanNode(True)
+            
+            case (TokenType.FALSE):
+                self.consume(TokenType.FALSE)
+                return BooleanNode(False)
+            
+            case (TokenType.NULL):
+                self.consume(TokenType.NULL)
+                return NullNode()
 
             case _:
                 raise UnknownTokenException(token_value, self.current.line, self.current.column)

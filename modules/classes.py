@@ -1,17 +1,20 @@
+from .environments import Environment
+from .exceptions import ReturnSignal
+
 class BoundMethod:
     def __init__(self, method_node, instance):
         self.method_node = method_node
         self.instance = instance
 
-    def call(self, args, calling_env):
+    def call(self, args, calling_env, evaluator):
         env = Environment(parent=calling_env)
-        env.define_variable("this", self.instance)
+        env.set_variable("this", self.instance)
         for name, value in zip(self.method_node.parameters, args):
-            env.define_variable(name, value)
+            env.set_variable(name, value)
         try:
             for stmt in self.method_node.body:
-                self,eval(stmt, env)
-        except ReturnSig as ret:
+                evaluator.eval(stmt, env)
+        except ReturnSignal as ret:
             return ret.value
 
 class InstanceObject:
@@ -34,14 +37,14 @@ class ClassObject:
         self.name = name
         self.methods = methods
 
-    def call(self, args, caller_env):
+    def call(self, args, caller_env, evaluator):
         instance = InstanceObject(self)
         init = self.methods.get("init")
         if init:
             init_env = Environment(parent=caller_env)
-            init_env.define_variable("this", instance)
+            init_env.set_variable("this", instance)
             for name, value in zip(init.parameters, args):
-                init_env.define_variable(name, value)
+                init_env.set_variable(name, value)
             for stmt in init.body:
-                self.eval(stmt, init_env)
+                evaluator.eval(stmt, init_env)
         return instance

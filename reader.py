@@ -35,6 +35,7 @@ def main(*args, **kwargs):
         
     except Exception as err:
         print(f'#ERROR: {err}#')
+        raise err
 
 if __name__ == '__main__':
     main(sys.argv)

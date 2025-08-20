@@ -1,7 +1,4 @@
-from typing import Any
-
-class ASTNode: 
-    pass
+class ASTNode: pass
 
 class NumberNode(ASTNode):
     def __init__(self, value): 
@@ -27,9 +24,10 @@ class BinaryOperationNode(ASTNode):
         return f"BinOp({self.left}, '{self.op}', {self.right})"
 
 class AssignmentNode(ASTNode):
-    def __init__(self, name, expr):
+    def __init__(self, name, expr, operation):
         self.name = name
         self.expr = expr
+        self.operation = operation
         
     def __repr__(self): 
         return f"Assignment('{self.name}', {self.expr})"
@@ -132,3 +130,23 @@ class PropertyAssignNode(ASTNode):
         self.object_expr = object_expr
         self.property_name = property_name
         self.value_expr = value_expr
+
+class BooleanNode(ASTNode):
+    def __init__(self, value: bool):
+        self.value = value
+        
+class UnaryNode(ASTNode):
+    def __init__(self, operation, value):
+        self.operation = operation
+        self.value = value
+        
+class WhileNode(ASTNode):
+    def __init__(self, condition, body):
+        self.condition = condition
+        self.body = body
+        
+class BreakNode(ASTNode): pass
+
+class ContinueNode(ASTNode): pass
+
+class NullNode(ASTNode): pass
