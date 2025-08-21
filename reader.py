@@ -24,6 +24,7 @@ def main(*args, **kwargs):
         raise Exception('Too many args')
     if len(args) <= 1:
         # raise Exception('Usage like this: python file filename')
+        # args.append('/home/alex/Programming/AGPy/test_scripts/reduced_full.ajg')
         args.append('/home/alex/Programming/AGPy/test_scripts/echo.ajg')
     
     try:

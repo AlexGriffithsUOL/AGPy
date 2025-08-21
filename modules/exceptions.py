@@ -72,3 +72,7 @@ class ReturnSignal(Signal):
 class BreakSignal(Signal): pass
 
 class ContinueSignal(Signal): pass
+
+class LangRuntimeError(Exception):
+    def __init__(self, value):
+        self.value = value

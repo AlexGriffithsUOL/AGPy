@@ -52,6 +52,11 @@ class TokenType(enum.Enum):
     MINUS_EQUAL = enum.auto()
     STAR_EQUAL = enum.auto()
     SLASH_EQUAL = enum.auto()
+    COLON = enum.auto()
+    TRY = enum.auto()
+    CATCH = enum.auto()
+    THROW = enum.auto()
+    FINALLY = enum.auto()
     
 
 KeywordMap = {
@@ -74,7 +79,11 @@ KeywordMap = {
     'is': TokenType.IS,
     'break': TokenType.BREAK,
     'continue': TokenType.CONTINUE,
-    'null': TokenType.NULL
+    'null': TokenType.NULL,
+    'try': TokenType.TRY,
+    'catch': TokenType.CATCH,
+    'throw': TokenType.THROW,
+    'finally': TokenType.FINALLY
     # 'this': TokenType.THIS
 }
 

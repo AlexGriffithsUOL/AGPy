@@ -23,7 +23,11 @@ from .ast import (
     WhileNode,
     BreakNode,
     ContinueNode,
-    NullNode
+    NullNode,
+    Parameter,
+    DictionaryNode,
+    TryCatchNode,
+    ThrowNode
 )
 
 class Parser:
@@ -60,6 +64,9 @@ class Parser:
 
     def statement(self):        
         match (self.current.t_type):
+            case (TokenType.THROW):
+                return self.parse_throw()
+                
             case (TokenType.FUNCTION):
                 return self.parse_function()
             
@@ -102,10 +109,16 @@ class Parser:
                 
         expr = self.expression()
 
-        if isinstance(expr, PropertyAccessNode) and self.current.t_type == TokenType.ASSIGN:
-            self.consume(TokenType.ASSIGN)
+        if isinstance(expr, PropertyAccessNode) and self.current.t_type in {
+            TokenType.ASSIGN,
+            TokenType.PLUS_EQUAL,
+            TokenType.MINUS_EQUAL,
+            TokenType.STAR_EQUAL,
+            TokenType.SLASH_EQUAL
+        }:
+            op = self.consume().t_type
             value = self.expression()
-            return PropertyAssignNode(expr.object_expr, expr.property_name, value)
+            return PropertyAssignNode(expr.object_expr, expr.property_name, value, op)
         
         if isinstance(expr, VariableNode) and self.current.t_type in {
             TokenType.ASSIGN,
@@ -117,6 +130,17 @@ class Parser:
             op = self.consume().t_type
             value = self.expression()
             return AssignmentNode(expr.name, value, op)
+        
+        if isinstance(expr, IndexListNode) and self.current.t_type in {
+            TokenType.ASSIGN,
+            TokenType.PLUS_EQUAL,
+            TokenType.MINUS_EQUAL,
+            TokenType.STAR_EQUAL,
+            TokenType.SLASH_EQUAL
+        }:
+            op = self.consume().t_type
+            value = self.expression()
+            return PropertyAssignNode(expr.object_expr, expr.index, value, op)
 
         return expr
     
@@ -146,13 +170,18 @@ class Parser:
                 methods.append(method)
             elif self.current.t_type == TokenType.IDENTIFIER:
                 field_name = self.consume(TokenType.IDENTIFIER).lexeme
-                # self.consume(TokenType.SEMICOLON)
+                self.consume(TokenType.SEMI_COLON)
                 fields.append(field_name)
             else:
                 raise SyntaxError(f"Unexpected token in class body: {self.current.t_type} ({self.current.lexeme})")
 
         self.consume(TokenType.RIGHT_BRACE)
         return ClassDeclarationNode(name, fields, methods)
+
+    def parse_throw(self):
+        self.consume(TokenType.THROW)
+        expr = self.expression()
+        return ThrowNode(expr)
 
     def parse_primary(self):
         node = self.factor()
@@ -260,6 +289,32 @@ class Parser:
             else:
                 break
         return params
+    
+    def parse_parameters(self):
+        params = []
+        if self.current.t_type == TokenType.RIGHT_PARENTHESIS:
+            return params
+
+        while True:
+            if self.current.t_type != TokenType.IDENTIFIER:
+                raise SyntaxError(f"Expected parameter name, got {self.current.t_type}")
+
+            param_name = self.consume(TokenType.IDENTIFIER).lexeme
+
+            default_expr = None
+            if self.current.t_type == TokenType.ASSIGN:
+                self.consume(TokenType.ASSIGN)
+                default_expr = self.expression()
+
+            params.append(Parameter(param_name, default_expr))
+
+            if self.current.t_type == TokenType.COMMA:
+                self.consume(TokenType.COMMA)
+            else:
+                break
+
+        return params
+
 
     def parse_function(self):
         self.consume(TokenType.FUNCTION)
@@ -292,6 +347,35 @@ class Parser:
         self.consume(TokenType.RIGHT_PARENTHESIS)
         return FunctionCallNode(callee_expr, arguments)
     
+    def parse_function_call(self, callee_expr):
+        self.consume(TokenType.LEFT_PARENTHESIS)
+
+        positional_args = []
+        named_args = {}
+
+        if self.current.t_type != TokenType.RIGHT_PARENTHESIS:
+            while True:
+                if self.current.t_type == TokenType.IDENTIFIER and self.next.t_type == TokenType.ASSIGN:
+                    arg_name = self.consume(TokenType.IDENTIFIER).lexeme
+                    self.consume(TokenType.ASSIGN)
+                    expr = self.expression()
+                    if arg_name in named_args:
+                        raise SyntaxError(f"Duplicate named argument '{arg_name}'")
+                    named_args[arg_name] = expr
+                else:
+                    if named_args:
+                        raise SyntaxError("Positional arguments cannot follow named arguments")
+                    positional_args.append(self.expression())
+
+                if self.current.t_type == TokenType.COMMA:
+                    self.consume(TokenType.COMMA)
+                else:
+                    break
+
+        self.consume(TokenType.RIGHT_PARENTHESIS)
+        return FunctionCallNode(callee_expr, positional_args, named_args)
+
+    
     def parse_list(self):
         l = []
         self.consume(TokenType.LEFT_BRACKET)
@@ -306,12 +390,37 @@ class Parser:
         self.consume(TokenType.RIGHT_BRACKET)
         return ListNode(elements=l)
     
-    def parse_iterable_index(self, name):
+    def parse_iterable_index(self, object_expr):
         self.consume(TokenType.LEFT_BRACKET)
-        index = int(self.current.lexeme)
-        self.consume(TokenType.NUMBER_LITERAL)
+        index_expr = self.expression()
         self.consume(TokenType.RIGHT_BRACKET)
-        return IndexListNode(name, index)
+        return IndexListNode(object_expr, index_expr)
+    
+    def parse_try(self):
+        self.consume(TokenType.TRY)
+        self.consume(TokenType.LEFT_BRACE)
+        try_block = []
+        while self.current.t_type != TokenType.RIGHT_BRACE:
+            try_block.append(self.statement())
+        self.consume(TokenType.RIGHT_BRACE)
+
+        catch_block = None
+        catch_var = None
+        if self.current.t_type == TokenType.CATCH:
+            self.consume(TokenType.CATCH)
+            
+            if self.current.t_type == TokenType.LEFT_PARENTHESIS:
+                self.consume(TokenType.LEFT_PARENTHESIS)
+                catch_var = self.consume(TokenType.IDENTIFIER).lexeme
+                self.consume(TokenType.RIGHT_PARENTHESIS)
+            self.consume(TokenType.LEFT_BRACE)
+            catch_block = []
+            while self.current.t_type != TokenType.RIGHT_BRACE:
+                catch_block.append(self.statement())
+            self.consume(TokenType.RIGHT_BRACE)
+
+        return TryCatchNode(try_block, catch_var, catch_block)
+
     
     def finish_postfix_chain(self, node):
         while True:
@@ -323,15 +432,44 @@ class Parser:
             elif self.current.t_type == TokenType.LEFT_PARENTHESIS:
                 node = self.parse_function_call(node)
 
+            elif self.current.t_type == TokenType.LEFT_BRACKET:
+                node = self.parse_iterable_index(node)
+
             else:
                 break
 
         return node
+    
+    def parse_dict(self):
+        self.consume(TokenType.LEFT_BRACE)
+        pairs = []
+
+        if self.current.t_type != TokenType.RIGHT_BRACE:
+            while True:
+                key = self.expression()
+                self.consume(TokenType.COLON)
+                value = self.expression()
+                pairs.append((key, value))
+
+                if self.current.t_type == TokenType.COMMA:
+                    self.consume(TokenType.COMMA)
+                else:
+                    break
+
+        self.consume(TokenType.RIGHT_BRACE)
+        return DictionaryNode(pairs)
+
 
     def factor(self):
         token_type, token_value = self.current.t_type, self.current.lexeme
 
         match (token_type):
+            case TokenType.LEFT_BRACE:
+                return self.parse_dict()
+            
+            case TokenType.TRY: 
+                return self.parse_try()
+            
             case TokenType.NOT:
                 operation = self.current
                 self.consume(TokenType.NOT)

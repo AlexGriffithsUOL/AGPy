@@ -162,23 +162,26 @@ class Lexer:
                 if self.next_val == '=':
                     self.advance()
                     self.advance()
-                    self.make_token(TokenType.PLUS_EQUAL, '+=')
+                    return self.make_token(TokenType.PLUS_EQUAL, '+=')
                 self.advance()
                 return self.make_token(TokenType.PLUS, '+')
             case '-':
                 if self.next_val == '=':
                     self.advance()
                     self.advance()
-                    self.make_token(TokenType.MINUS_EQUAL, '-=')
+                    return self.make_token(TokenType.MINUS_EQUAL, '-=')
                 self.advance()
                 return self.make_token(TokenType.MINUS, '-')
             case '*':
                 if self.next_val == '=':
                     self.advance()
                     self.advance()
-                    self.make_token(TokenType.STAR_EQUAL, '*=')
+                    return self.make_token(TokenType.STAR_EQUAL, '*=')
                 self.advance()
                 return self.make_token(TokenType.STAR, '*')
+            case ':':
+                self.advance()
+                return self.make_token(TokenType.COLON, ':')
             case '/':
                 if self.next_val == '/':
                     self.advance()

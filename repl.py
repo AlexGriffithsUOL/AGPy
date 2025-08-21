@@ -4,21 +4,31 @@ from modules.lexer import tokenise
 
 evaluator = Evaluator()
 
-def run(code: str, evaluator: Evaluator):
-    tokens = tokenise(code)
-    parser = Parser(tokens)
-    ast = parser.parse()
-    result = evaluator.evaluate_program(ast)
-    return ast, result
-
-def main(*args, **kwargs):
-    while(True):
-        try:
-            multi_line_mode = False
-            user_input = input('>>> ')
+class CodeHandler:
+    evaluator: Evaluator = Evaluator()
+    
+    def __init__(self):
+        pass
+    
+    def create_ast(self, content):
+        tokens = tokenise(content)
+        parser = Parser(tokens)
+        ast = parser.parse()
+        return ast
+    
+    def interact(self, content):
+        ast = self.create_ast(content)
+        result = self.evaluator.evaluate_program(ast)
+        return result
+    
+class UserInputHandler:
+    def get_code(self):
+        multi_line_mode = False
+        user_input = input('>>> ')
+        if user_input != '':
             if len(user_input) > 0 and not multi_line_mode:
-                if user_input.strip()[-1] == '{':
-                    multi_line_mode = True
+                
+                multi_line_mode = user_input.strip()[-1] == '{'
                 
                 intermediate_input = user_input
                 
@@ -28,17 +38,30 @@ def main(*args, **kwargs):
                     multi_line_mode = not closed
                 
                 if len(intermediate_input) > 0:
-                    if intermediate_input.strip() == 'exit':
-                        break
-                    ast, result = run(intermediate_input, evaluator)
-                else:
-                    result = ''
-                    
-                if result is not None:
-                    print(result)
-        except Exception as err:
-            print(f'#ERROR: {err}#')    
-        
+                    return intermediate_input
+        return None
+
+class REPLHandler:
+    code_handler: CodeHandler = CodeHandler()
+    input_handler: UserInputHandler = UserInputHandler()
+    
+    def runtime(self):
+        while(True):
+            # try:
+                code = self.input_handler.get_code()
+                if code == 'exit':
+                    break
+                if code is not None:
+                    result = self.code_handler.interact(code)
+                    if result is not None:
+                        print(result)
+            # except Exception as err:
+                # print(f'#ERROR: {err}#')    
+        print('Shutting down gracefully...')
+
+def main(*args, **kwargs):
+    repl_handler = REPLHandler()
+    repl_handler.runtime()
 
 if __name__=='__main__':
     main()

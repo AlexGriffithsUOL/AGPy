@@ -1,3 +1,5 @@
+from .token import TokenType
+
 class ASTNode: pass
 
 class NumberNode(ASTNode):
@@ -41,13 +43,14 @@ class StringNode(ASTNode):
     def __repr__(self):
         return f'String({self.value})'
 
-class Parameter(ASTNode):
-    def __init__(self, type_name, name):
-        self.type_name = type_name
+class Parameter:
+    def __init__(self, name: str, default_expr=None):
         self.name = name
-        
+        self.default_expr = default_expr
+
     def __repr__(self):
-        return f'Parameter({self.name})'
+        return f"Parameter(name={self.name}, default_expr={self.default_expr})"
+
 
 class Block(ASTNode):
     def __init__(self, statements):
@@ -77,9 +80,10 @@ class FunctionCallNode(ASTNode):
     name: str
     parameters: list[ASTNode]
     
-    def __init__(self, callee_expr, parameters: list[ASTNode]):
+    def __init__(self, callee_expr, positional_parameters: list[ASTNode], named_parameters):
         self.callee_expr = callee_expr
-        self.parameters = parameters
+        self.positional_parameters = positional_parameters
+        self.named_parameters = named_parameters
 
 class ReturnNode(ASTNode):
     def __init__(self, expression):
@@ -126,10 +130,11 @@ class PropertyAccessNode(ASTNode):
         self.property_name = property_name
         
 class PropertyAssignNode(ASTNode):
-    def __init__(self, object_expr, property_name, value_expr):
+    def __init__(self, object_expr, property_name, value_expr, operation=TokenType.ASSIGN):
         self.object_expr = object_expr
         self.property_name = property_name
         self.value_expr = value_expr
+        self.op = operation
 
 class BooleanNode(ASTNode):
     def __init__(self, value: bool):
@@ -150,3 +155,17 @@ class BreakNode(ASTNode): pass
 class ContinueNode(ASTNode): pass
 
 class NullNode(ASTNode): pass
+
+class DictionaryNode(ASTNode):
+    def __init__(self, pairs):
+        self.pairs = pairs
+        
+class TryCatchNode(ASTNode):
+    def __init__(self, try_block, catch_var, catch_block):
+        self.try_block = try_block
+        self.catch_var = catch_var
+        self.catch_block = catch_block
+        
+class ThrowNode(ASTNode):
+    def __init__(self, expr):
+        self.expr = expr
