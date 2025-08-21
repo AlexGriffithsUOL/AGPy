@@ -170,7 +170,8 @@ class Parser:
                 methods.append(method)
             elif self.current.t_type == TokenType.IDENTIFIER:
                 field_name = self.consume(TokenType.IDENTIFIER).lexeme
-                self.consume(TokenType.SEMI_COLON)
+                if (self.next.t_type == TokenType.SEMI_COLON):
+                    self.consume(TokenType.SEMI_COLON)
                 fields.append(field_name)
             else:
                 raise SyntaxError(f"Unexpected token in class body: {self.current.t_type} ({self.current.lexeme})")

@@ -84,8 +84,38 @@ class ClassObject:
         if init:
             init_env = Environment(parent=caller_env)
             init_env.set_variable("this", instance)
-            for name, value in zip(init.parameters, positional_parameters):
-                init_env.set_variable(name, value)
+            
+            init_pos_params = positional_parameters
+            init_name_params = named_parameters
+            
+            parameters = init.parameters
+            
+            for i, val in enumerate(init_pos_params):
+                if i >= len(parameters):
+                    raise Exception(f"Too many positional arguments for function '{self.name}'")
+                init_env.set_variable(parameters[i].name, val)
+                
+            # for name, value in zip(init.parameters, positional_parameters):
+            #     init_env.set_variable(name, value)
+
+            param_names = [p.name for p in parameters]
+            for name, val in init_name_params.items():
+                if name not in param_names:
+                    raise Exception(f"Unknown named argument '{name}' in function '{self.name}'")
+                idx = param_names.index(name)
+                if idx < len(init_pos_params):
+                    raise Exception(f"Parameter '{name}' assigned by position and name")
+                init_env.set_variable(name, val)
+                
+            for param in parameters:
+                if param.name not in init_env.variables:
+                    if param.default_expr is not None:
+                        default_val = self.eval(param.default_expr, caller_env)
+                        init_env.set_variable(param.name, default_val)
+                    else:
+                        raise Exception(f"Missing required argument '{param.name}' for function '{self.name}'")
+
+
             for stmt in init.body:
                 evaluator.eval(stmt, init_env)
         return instance

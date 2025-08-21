@@ -25,7 +25,7 @@ def main(*args, **kwargs):
     if len(args) <= 1:
         # raise Exception('Usage like this: python file filename')
         # args.append('/home/alex/Programming/AGPy/test_scripts/reduced_full.ajg')
-        args.append('/home/alex/Programming/AGPy/test_scripts/echo.ajg')
+        args.append('/home/alex/Programming/AGPy/test_scripts/function_workthrough.ajg')
     
     try:
         input_handle = InputHandler(args[1])
