@@ -1,8 +1,11 @@
 class Environment:
-    def __init__(self, parent = None, variables = dict(), functions = dict()):
-        self.variables = variables
-        self.functions = functions
+    global_flag: bool = False
+
+    def __init__(self, parent = None, variables = None, functions = None, global_flag = False):
+        self.variables = variables if variables is not None else dict()
+        self.functions = functions if functions is not None else dict()
         self.parent = parent
+        self.global_flag = global_flag
     
     def set_variable(self, name: str, value):
         if name in self.functions:

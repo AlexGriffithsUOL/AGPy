@@ -76,3 +76,17 @@ class ContinueSignal(Signal): pass
 class LangRuntimeError(Exception):
     def __init__(self, value):
         self.value = value
+        
+class IncludeNonStringException(BaseException):
+    def __init__(self, value):
+        self.value = value
+        
+    def __str__(self):
+        return f'Failed to include {self.value} as it is not a string literal'
+    
+class CannotLoadIncludeException(BaseException):
+    def __init__(self, path):
+        self.path = path
+        
+    def __str__(self):
+        return f'Failed to include, could not resolve {self.path}'

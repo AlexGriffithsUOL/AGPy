@@ -1,6 +1,7 @@
 from .token import Token, TokenType, KeywordMap
 from typing import List
-from .exceptions import UnknownTokenException
+from .exceptions import UnknownTokenException, IncludeNonStringException
+from pathlib import Path
 
 from .ast import (
     AssignmentNode,
@@ -27,13 +28,24 @@ from .ast import (
     Parameter,
     DictionaryNode,
     TryCatchNode,
-    ThrowNode
+    ThrowNode,
+    IncludeNode,
+    DeleteNode
 )
 
 class Parser:
-    def __init__(self, tokens: List[Token]):
+    tokens: list
+    pos: int
+    initial_path: str
+    
+    def __init__(self, tokens: List[Token], initial_path: str | Path = None):
         self.tokens = tokens
         self.pos = 0
+        
+        if initial_path is not None:
+            if isinstance(initial_path, str):
+                initial_path = Path(initial_path).parent
+        self.initial_path = initial_path
 
     @property
     def current_keyword(self):
@@ -61,6 +73,28 @@ class Parser:
         while self.current and self.current.t_type != TokenType.END_OF_FILE:
             statements.append(self.statement())
         return statements
+    
+    def parse_include(self):
+        self.consume(TokenType.INCLUDE)
+        
+        if self.current.t_type != TokenType.STRING_LITERAL:
+            raise IncludeNonStringException(value = self.next.lexeme)
+        
+        relative = self.current.lexeme[0] == '.'
+        
+        module: Token = self.consume(TokenType.STRING_LITERAL)
+        
+        if relative:
+            module_path = Path(module.lexeme)
+            module.lexeme = str((self.initial_path / module_path).resolve())
+        
+        if self.current.t_type == TokenType.AS:
+            self.consume(TokenType.AS)
+            alias = self.consume(TokenType.IDENTIFIER).lexeme
+            return IncludeNode(module, alias)
+        
+        return IncludeNode(module)
+        
 
     def statement(self):        
         match (self.current.t_type):
@@ -72,6 +106,9 @@ class Parser:
             
             case (TokenType.IF):
                 return self.parse_if()
+            
+            case (TokenType.INCLUDE):
+                return self.parse_include()
             
             case (TokenType.RETURN):
                 self.consume(TokenType.RETURN)
@@ -144,40 +181,46 @@ class Parser:
 
         return expr
     
-    def parse_class_declaration2(self):
-        self.consume(TokenType.CLASS)
-        name = self.consume(TokenType.IDENTIFIER).lexeme
-        self.consume(TokenType.LEFT_BRACE)
-
-        methods = []
-        while self.current.t_type != TokenType.RIGHT_BRACE:
-            methods.append(self.parse_function())
+    def parse_extends(self):
+        self.consume(TokenType.EXTENDS)
+        parent_class = self.consume(TokenType.IDENTIFIER).lexeme
+        return parent_class
         
-        self.consume(TokenType.RIGHT_BRACE)
-        return ClassDeclarationNode(name, methods)
     
     def parse_class_declaration(self):
         self.consume(TokenType.CLASS)
         name = self.consume(TokenType.IDENTIFIER).lexeme
+        
+        if self.current.t_type == TokenType.EXTENDS:
+            parent_class_name = self.parse_extends()
+            parent_class = VariableNode(parent_class_name)
+        else:
+            parent_class = NullNode()
+        
         self.consume(TokenType.LEFT_BRACE)
 
-        fields = []
+        fields = dict()
         methods = []
 
         while self.current.t_type != TokenType.RIGHT_BRACE:
             if self.current.t_type == TokenType.FUNCTION:
                 method = self.parse_function()
                 methods.append(method)
-            elif self.current.t_type == TokenType.IDENTIFIER:
+                
+            elif self.current.t_type == TokenType.IDENTIFIER:    
+                if (self.next.t_type == TokenType.ASSIGN):
+                    expr = self.statement()
+                    fields.update({expr.name: expr.expr})
+                    continue
+                
                 field_name = self.consume(TokenType.IDENTIFIER).lexeme
-                if (self.next.t_type == TokenType.SEMI_COLON):
-                    self.consume(TokenType.SEMI_COLON)
-                fields.append(field_name)
+                fields[field_name] = NullNode()
+                
             else:
                 raise SyntaxError(f"Unexpected token in class body: {self.current.t_type} ({self.current.lexeme})")
 
         self.consume(TokenType.RIGHT_BRACE)
-        return ClassDeclarationNode(name, fields, methods)
+        return ClassDeclarationNode(name, fields, methods, parent_class)
 
     def parse_throw(self):
         self.consume(TokenType.THROW)
@@ -253,7 +296,8 @@ class Parser:
             TokenType.LESS_THAN, 
             TokenType.GREATER_THAN,
             TokenType.PLUS, 
-            TokenType.MINUS, 
+            TokenType.MINUS,
+            TokenType.NOT_EQUAL,
             TokenType.EQUAL, 
             TokenType.IN,
             TokenType.AND,
@@ -459,7 +503,11 @@ class Parser:
 
         self.consume(TokenType.RIGHT_BRACE)
         return DictionaryNode(pairs)
-
+    
+    def parse_delete(self):
+        self.consume(TokenType.DELETE)
+        name = self.consume(TokenType.IDENTIFIER).lexeme
+        return DeleteNode(name)
 
     def factor(self):
         token_type, token_value = self.current.t_type, self.current.lexeme
@@ -516,6 +564,9 @@ class Parser:
             case (TokenType.NULL):
                 self.consume(TokenType.NULL)
                 return NullNode()
+            
+            case (TokenType.DELETE):
+                return self.parse_delete()
 
             case _:
                 raise UnknownTokenException(token_value, self.current.line, self.current.column)

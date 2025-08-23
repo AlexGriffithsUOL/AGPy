@@ -3,16 +3,12 @@ from modules.evaluator import Evaluator
 from modules.parser import Parser
 from modules.lexer import tokenise
 from modules.io import InputHandler
-from dotenv import load_dotenv
-import os
-
-load_dotenv()
 
 evaluator = Evaluator()
 
-def run(code: str, evaluator: Evaluator):
+def run(code: str, evaluator: Evaluator, initial_path: str):
     tokens = tokenise(code)
-    parser = Parser(tokens)
+    parser = Parser(tokens, initial_path)
     ast = parser.parse()
     result = evaluator.evaluate_program(ast)
     return ast, result
@@ -25,12 +21,13 @@ def main(*args, **kwargs):
     if len(args) <= 1:
         # raise Exception('Usage like this: python file filename')
         # args.append('/home/alex/Programming/AGPy/test_scripts/reduced_full.ajg')
-        args.append('/home/alex/Programming/AGPy/test_scripts/function_workthrough.ajg')
-    
+        args.append('/home/alex/Programming/AGPy/test_scripts/include.ajg')
+        
+    initial_directory = args[1]
     try:
-        input_handle = InputHandler(args[1])
+        input_handle = InputHandler(initial_directory)
         content = input_handle.content
-        _, result = run(content, evaluator)
+        _, result = run(content, evaluator, initial_directory)
         if result is not None:
             print('>', result)
         

@@ -241,6 +241,9 @@ class Lexer:
                 return self.make_token(TokenType.RIGHT_BRACE, '}')
             case '!':
                 self.advance()
+                if self.current_value == '=':
+                    self.advance()
+                    return self.make_token(TokenType.NOT_EQUAL, '!=')
                 return self.make_token(TokenType.NOT, 'not')
             case _:
                 self.advance()

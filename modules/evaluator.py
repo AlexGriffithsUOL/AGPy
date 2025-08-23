@@ -24,7 +24,9 @@ from .ast import (
     NullNode,
     DictionaryNode,
     TryCatchNode,
-    ThrowNode
+    ThrowNode,
+    IncludeNode,
+    DeleteNode
 )
 from .builtins import BuiltinFunction
 from .token import TokenType
@@ -33,10 +35,13 @@ from .environments import Environment
 from .exceptions import ReturnSignal, BreakSignal, ContinueSignal, LangRuntimeError
 from .classes import ClassObject, InstanceObject
 from .builtins import BuiltInLoader
+from .include import load_and_parse
+from pathlib import Path
 
 class Evaluator:
-    def __init__(self):
+    def __init__(self, initial_path: str | Path | None=None):
         self.env: Environment = BuiltInLoader.install_builtins(Environment())
+        self.initial_path = initial_path
         
         
     def eval_function_declaration(self, node, env):
@@ -99,6 +104,27 @@ class Evaluator:
         for stmt in statements:
             result = self.eval(stmt, self.env)
         return result
+        
+    def evaluate_import(self, node, env):
+        module_ast = load_and_parse(node.path.lexeme)
+        module_env = Environment()
+        for statement in module_ast:
+            self.eval(statement, module_env)
+            
+        for name, value in module_env.variables.items():
+            if name in env.variables:
+                # print(f"Import conflict: '{name}' already defined")
+                continue
+                # raise Exception(f"Import conflict: '{name}' already defined")
+            env.set_variable(name, value)
+
+        for name, func in module_env.functions.items():
+            if name in env.functions:
+                # print(f"Import conflict: function '{name}' already defined")
+                continue
+                # raise Exception(f"Import conflict: function '{name}' already defined")
+            env.set_function(name, func)
+        
 
     def eval(self, node: ASTNode, env: Environment = None) -> Union[int, None]:
         if env is None:
@@ -118,6 +144,10 @@ class Evaluator:
                     return env.get_function(node.name)
                 except Exception:
                     raise UnknownVariableException(node.name)
+                
+        elif isinstance(node, IncludeNode):
+            # return self.evaluate_import(node, env)
+            return self.evaluate_import(node, env)
         
         elif isinstance(node, BinaryOperationNode):
             left = self.eval(node.left, env)
@@ -137,7 +167,7 @@ class Evaluator:
                     if right == 0:
                         raise DivisionByZeroException()
             
-                    return left // right
+                    return left / right
                 
                 case (TokenType.GRE_EQ):
                     return left >= right
@@ -163,6 +193,9 @@ class Evaluator:
                 case (TokenType.IS):
                     return left is right
                 
+                case (TokenType.NOT_EQUAL):
+                    return left != right
+                
                 case (TokenType.INSTANCE_OF):
                     if isinstance(left, InstanceObject):
                         return left.class_obj.name == right.name
@@ -187,7 +220,7 @@ class Evaluator:
                 case TokenType.SLASH_EQUAL:
                     if value == 0:
                         raise DivisionByZeroException()
-                    result = current // value
+                    result = current / value
                 case _:
                     raise Exception(f"Unknown assignment operator: {node.operation}")
 
@@ -244,6 +277,14 @@ class Evaluator:
         elif isinstance(node, ReturnNode):
             value = self.eval(node.expression, env) if node.expression else None
             raise ReturnSignal(value)
+        
+        elif isinstance(node, DeleteNode):
+            name = node.value
+            if node.value in env.variables:
+                del env.variables[name]
+            
+            if node.value in env.functions:
+                del env.variables[name]
         
         elif isinstance(node, IfNode):
             condition_value = self.eval(node.condition, env)
@@ -314,7 +355,9 @@ class Evaluator:
                     
         elif isinstance(node, ClassDeclarationNode):
             methods = {m.name: m for m in node.methods}
-            env.set_variable(node.name, ClassObject(node.name, methods))
+            fields = {field_name: self.eval(expr, env) for field_name, expr in node.fields.items()}
+            parent_class = self.eval(node.parent_class, env)
+            env.set_variable(node.name, ClassObject(node.name, methods, fields, parent_class))
         
         elif isinstance(node, PropertyAccessNode):
             obj = self.eval(node.object_expr, env)

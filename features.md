@@ -6,14 +6,18 @@ Let users catch and handle runtime errors gracefully.
 Modules / imports
 Allow users to split code into files and import functions or classes.
 
-Anonymous functions / lambdas
-Support inline, unnamed functions for functional programming style.
-
 Closures
 Make functions capture variables from their defining scope.
 
 Built-in data structures
 Maps/dictionaries, sets, tuples, maybe even user-defined types.
+
+
+
+Anonymous functions / lambdas
+Support inline, unnamed functions for functional programming style.
+
+
 
 Generators / coroutines
 Lazy iteration or async-style code.

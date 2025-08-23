@@ -1,6 +1,7 @@
 from modules.evaluator import Evaluator
 from modules.parser import Parser
 from modules.lexer import tokenise
+import platform
 
 evaluator = Evaluator()
 
@@ -38,16 +39,27 @@ class UserInputHandler:
                     multi_line_mode = not closed
                 
                 if len(intermediate_input) > 0:
-                    return intermediate_input
+                    return intermediate_input.strip()
         return None
 
 class REPLHandler:
     code_handler: CodeHandler = CodeHandler()
     input_handler: UserInputHandler = UserInputHandler()
     
+    def display_entry_string(self):
+        entry_lines = [
+            f"AGPy 0.0.1 on {platform.system().lower()}",
+            'This is my first language, written in Python',
+            'LLVM IR development is ongoing',
+            'I hope you enjoy!'
+        ]
+        for line in entry_lines:
+            print(line)
+    
     def runtime(self):
+        self.display_entry_string()
         while(True):
-            # try:
+            try:
                 code = self.input_handler.get_code()
                 if code == 'exit':
                     break
@@ -55,8 +67,8 @@ class REPLHandler:
                     result = self.code_handler.interact(code)
                     if result is not None:
                         print(result)
-            # except Exception as err:
-                # print(f'#ERROR: {err}#')    
+            except Exception as err:
+                print(f'Runtime error received: {err}')    
         print('Shutting down gracefully...')
 
 def main(*args, **kwargs):

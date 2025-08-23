@@ -1,4 +1,5 @@
 from .classes import InstanceObject, ClassObject
+from .exceptions import LangRuntimeError
 
 class BuiltinFunction:
     def __init__(self, impl):
@@ -31,6 +32,16 @@ def range_builtin_temp(size: int):
 
 def cast_int_builtin(value):
     return int(value)
+
+def read_file(file_path):
+    result = None
+    with open(file_path, 'r') as file:
+        result = file.read()
+        file.close()
+    
+    if result is not None:
+        return list(result)
+    raise LangRuntimeError("File cannot be read")
 
 def cast_string_builtin(value):
     return str(value)
@@ -69,7 +80,8 @@ class BuiltInLoader:
             'range': BuiltinFunction(range_builtin_temp),
             'integer': BuiltinFunction(cast_int_builtin),
             'string': BuiltinFunction(cast_string_builtin),
-            'type': BuiltinFunction(type_builtin)
+            'type': BuiltinFunction(type_builtin),
+            'read_file': BuiltinFunction(read_file)
         }
         
     @classmethod

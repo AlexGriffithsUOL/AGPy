@@ -119,10 +119,11 @@ class CastNode(ASTNode):
         self.target_type = target_type
         
 class ClassDeclarationNode(ASTNode):
-    def __init__(self, name, fields, methods):
+    def __init__(self, name, fields, methods, parent_class=None):
         self.name = name
         self.fields = fields
         self.methods = methods
+        self.parent_class = parent_class
         
 class PropertyAccessNode(ASTNode):
     def __init__(self, object_expr, property_name):
@@ -169,3 +170,15 @@ class TryCatchNode(ASTNode):
 class ThrowNode(ASTNode):
     def __init__(self, expr):
         self.expr = expr
+        
+class IncludeNode(ASTNode):
+    def __init__(self, path, alias=None):
+        self.path = path
+        
+class ExtendsNode(ASTNode):
+    def __init__(self, parent_class):
+        self.parent_class = parent_class
+        
+class DeleteNode(ASTNode):
+    def __init__(self, value):
+        self.value = value

@@ -36,8 +36,6 @@ class TokenType(enum.Enum):
     CLASS = enum.auto()
     DOT = enum.auto()
     THIS = enum.auto()
-    # AND = enum.auto()
-    # OR = enum.auto()
     TRUE = enum.auto()
     FALSE = enum.auto()
     AND = enum.auto()
@@ -57,6 +55,12 @@ class TokenType(enum.Enum):
     CATCH = enum.auto()
     THROW = enum.auto()
     FINALLY = enum.auto()
+    INCLUDE = enum.auto()
+    AS = enum.auto()
+    EXPORT = enum.auto()
+    NOT_EQUAL = enum.auto()
+    EXTENDS = enum.auto()
+    DELETE = enum.auto()
     
 
 KeywordMap = {
@@ -83,8 +87,12 @@ KeywordMap = {
     'try': TokenType.TRY,
     'catch': TokenType.CATCH,
     'throw': TokenType.THROW,
-    'finally': TokenType.FINALLY
-    # 'this': TokenType.THIS
+    'finally': TokenType.FINALLY,
+    'include': TokenType.INCLUDE,
+    'as': TokenType.AS,
+    'export': TokenType.EXPORT,
+    'extends': TokenType.EXTENDS,
+    'delete': TokenType.DELETE
 }
 
 class Token:
